@@ -3,7 +3,7 @@
 [![CI](https://github.com/schemalock/zed/actions/workflows/ci.yml/badge.svg)](https://github.com/schemalock/zed/actions/workflows/ci.yml)
 
 Schema-pinned validation, completion, and hover for Kubernetes-style YAML in the
-[Zed](https://zed.dev) editor, backed by the SchemaLock CDN.
+[Zed](https://zed.dev) editor.
 
 ## What it does
 
@@ -14,14 +14,15 @@ is transparently proxied to `yaml-language-server`.
 
 This is a thin client. The actual language server is the `schemalock` binary; the
 extension downloads the pinned per-platform build (currently `v0.3.2`) from the
-public SchemaLock CDN (`cdn.schemalock.dev/bin/<tag>/`) on first use and caches it.
+[`schemalock/schemalock` GitHub releases](https://github.com/schemalock/schemalock/releases)
+on first use and caches it.
 
 > **Not available:** the schema-version status-bar picker shipped in the VS Code
 > and JetBrains clients is not present here — Zed extensions have no custom-UI API.
 
 ## Requirements
 
-- Network access on first use (to download the binary from `cdn.schemalock.dev`).
+- Network access on first use (to download the binary from GitHub releases).
 - A supported platform: macOS (arm64/x64), Linux (arm64/x64), Windows (x64).
 
 ## YAML language-server coexistence
