@@ -1,6 +1,6 @@
 //! SchemaLock Zed extension: registers `schemalock serve --stdio` as the YAML
-//! language server, downloading the pinned per-platform binary from the public
-//! SchemaLock CDN on first use.
+//! language server, downloading the pinned per-platform binary from the
+//! `schemalock/schemalock` GitHub releases on first use.
 
 use zed_extension_api::{self as zed, LanguageServerId, Result};
 
@@ -9,12 +9,6 @@ use zed_extension_api::{self as zed, LanguageServerId, Result};
 /// human-facing source of truth; this const is what actually drives the
 /// download, because the WASM sandbox cannot read repo files at runtime).
 const APP_VERSION: &str = "v0.3.2";
-
-/// Public CDN prefix under which the per-tag binaries are published. The full
-/// asset URL is `<CDN_BASE>/<APP_VERSION>/<asset>`. We download straight from the
-/// CDN (not the GitHub API): the binaries are published to the CDN by the app
-/// release pipeline, and the WASM sandbox has no GitHub API credentials.
-const CDN_BASE: &str = "https://cdn.schemalock.dev/bin";
 
 struct SchemaLockExtension;
 
@@ -46,12 +40,26 @@ impl SchemaLockExtension {
             &zed::LanguageServerInstallationStatus::Downloading,
         );
 
+        // Resolve the pinned tag's GitHub release and locate our asset. Pin by
+        // tag (not `latest_github_release`) so APP_VERSION stays in lockstep with
+        // a protocol-compatible `../app/` build.
+        let release = zed::github_release_by_tag_name("schemalock/schemalock", APP_VERSION)?;
+        let download_url = &release
+            .assets
+            .iter()
+            .find(|a| a.name == asset)
+            .ok_or_else(|| format!("release {APP_VERSION} has no asset {asset}"))?
+            .download_url;
+
         // `download_file` does not create parent directories, so make the
         // version dir before writing the binary into it.
         std::fs::create_dir_all(&dir).map_err(|e| format!("creating {dir}: {e}"))?;
 
-        let url = format!("{CDN_BASE}/{APP_VERSION}/{asset}");
-        zed::download_file(&url, &bin_path, zed::DownloadedFileType::Uncompressed)?;
+        zed::download_file(
+            download_url,
+            &bin_path,
+            zed::DownloadedFileType::Uncompressed,
+        )?;
         zed::make_file_executable(&bin_path)?;
         zed::set_language_server_installation_status(
             id,
